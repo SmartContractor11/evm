@@ -12,7 +12,7 @@ import "./utils/introspection/ERC165.sol";
 import "./access/AccessControl.sol";
 import "./RMRKResource.sol";
 
-//import "hardhat/console.sol";
+import "hardhat/console.sol";
 
 contract RMRKCore is Context, IRMRKCore, AccessControl {
   using Address for address;
@@ -89,7 +89,7 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
 
   //Nesting events
 
-  event ParentRemoved(address parentAddress, uint parentTokenId, uint childTokenId);
+  event ParentRemoved(address ownerAddress, uint ownerTokenId, uint tokenId);
   event ChildRemoved(address childAddress, uint parentTokenId, uint childTokenId);
 
   constructor(string memory name_, string memory symbol_, string memory resourceName) {
@@ -131,7 +131,7 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
 
   function nftOwnerOf(uint256 tokenId) public view virtual returns (address, uint256) {
     NftOwner memory owner = _nftOwners[tokenId];
-    require(owner.contractAddress != address(0), "RMRKCore: owner query for nonexistent token");
+    //require(owner.contractAddress != address(0), "RMRKCore: owner query for nonexistent token");
     return (owner.contractAddress, owner.tokenId);
   }
 
@@ -170,10 +170,7 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
     return _symbol;
   }
 
-  // change to ERC 165 implementation of IRMRKCore
-  function isRMRKCore() public pure returns (bool){
-    return true;
-  }
+  //Implement to return fallback of present token resource or default collection URI
 
   function tokenURI(uint256 tokenId) public virtual view returns(string memory){
    return _tokenURI;
@@ -270,9 +267,9 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
   */
 
   function removeChild(uint256 tokenId, address childAddress, uint256 childTokenId) public {
-    require(
-      isApprovedOrOwner(msg.sender, tokenId) ||
-      _msgSender() == childAddress);
+    require(isApprovedOrOwner(_msgSender(), tokenId),
+      "RMRKCore: bad owner"
+      );
     Child[] memory children = childrenOf(tokenId);
     uint i;
     while (i<children.length) {
@@ -285,9 +282,9 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
     }
     //Sync parent
     IRMRKCore RMRKChild = IRMRKCore(childAddress);
-    (address ownerAddress, ) = RMRKChild.nftOwnerOf(childTokenId);
-    if (ownerAddress != address(0)) {
-      RMRKChild.removeParentCallback(childTokenId, this.removeParentCallback.selector);
+    (address nftOwner, ) = RMRKChild.nftOwnerOf(childTokenId);
+    if (nftOwner != address(0)) {
+      RMRKChild.removeParent(childTokenId, nftOwner, tokenId);
     }
   emit ChildRemoved(childAddress, tokenId, childTokenId);
   }
@@ -296,30 +293,16 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
   @dev Removes an NFT from its parent, removing the nftOwnerOf entry.
   */
 
-  function removeParent(uint256 tokenId) public {
-    _removeParent(tokenId, "");
-  }
-
-  function removeParentCallback(uint256 tokenId, bytes4 callback) public {
-    require(_msgSender().isContract(), "RMRKCORE: Caller is not a contract");
-    _removeParent(tokenId, callback);
-  }
-
   //Currently passed into _burn function, will fail upon burning children. Must update require statement to
   //accommodate this.
-  function _removeParent(uint256 tokenId, bytes4 callback) internal {
-    require(isApprovedOwnerOrNftOwner(_msgSender(), tokenId),
+  function removeParent(uint256 tokenId, address ownerAddress, uint256 ownerTokenId) public {
+    require(_msgSender() == ownerAddress,
       "RMRKCore: transfer caller is not owner nor approved"
     );
-    (address owner, uint parentTokenId) = nftOwnerOf(tokenId);
-    require(owner != address(0), "Attempt to remove uninitialized parent");
+    require(ownerAddress != address(0), "Attempt to remove uninitialized parent");
     delete(_nftOwners[tokenId]);
 
-    if (callback != this.removeParentCallback.selector){
-        IRMRKCore(owner).removeChild(parentTokenId, address(this), tokenId);
-    }
-
-    emit ParentRemoved(owner, parentTokenId, tokenId);
+    emit ParentRemoved(ownerAddress, ownerTokenId, tokenId);
   }
 
   /* *
@@ -373,7 +356,6 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
     require(!_exists(tokenId), "RMRKCore: token already minted");
     require(to.isContract(), "RMRKCore: Is not contract");
     IRMRKCore destContract = IRMRKCore(to);
-    /* require(destContract.isRMRKCore(), "Not RMRK Core"); */ //Implement supportsInterface RMRKCore
 
     _beforeTokenTransfer(address(0), to, tokenId);
     address rootOwner = destContract.ownerOf(destinationId);
@@ -419,7 +401,7 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
   */
   function _burn(uint256 tokenId) internal virtual {
     address owner = this.ownerOf(tokenId);
-
+    (address nftOwner, uint256 ownerTokenId) = nftOwnerOf(tokenId);
     _beforeTokenTransfer(owner, address(0), tokenId);
 
     // Clear approvals
@@ -429,26 +411,24 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
     delete _owners[tokenId];
     delete _nftOwners[tokenId];
 
-    emit Transfer(owner, address(0), tokenId);
-
     Child[] memory children = childrenOf(tokenId);
 
     for (uint i; i<children.length; i++){
       IRMRKCore(children[i].contractAddress)._burnChildren(
         children[i].tokenId,
         owner
-        );
+      );
     }
-    removeParent(tokenId);
+
+    emit Transfer(owner, address(0), tokenId);
 
     _afterTokenTransfer(owner, address(0), tokenId);
   }
 
-  //Make sure to check permissions for this function and perms of removeParent function.
   //how could devs allow something like this, smh
-  function _burnChildren(uint256 tokenId, address oldOwner) public {
+  function _burnChildren(uint256 tokenId, address oldOwner) public virtual {
     (address nftOwner, )= nftOwnerOf(tokenId);
-    require(nftOwner == msg.sender, "Caller is not nftOwner contract");
+    require(nftOwner == _msgSender(), "Caller is not nftOwner contract");
     _balances[oldOwner] -= 1;
     delete _owners[tokenId];
     delete _nftOwners[tokenId];
@@ -456,18 +436,20 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
     Child[] memory children = childrenOf(tokenId);
 
     for (uint i; i<children.length; i++){
-      IRMRKCore(children[i].contractAddress)._burnChildren(
-        children[i].tokenId,
+      address childContractAddress = children[i].contractAddress;
+      uint256 childTokenId = children[i].tokenId;
+
+      IRMRKCore(childContractAddress)._burnChildren(
+        childTokenId,
         oldOwner
         );
+      removeChild(tokenId, childContractAddress, childTokenId);
     }
-    removeParent(tokenId);
   }
 
   ////////////////////////////////////////
   //             TRANSFERS
   ////////////////////////////////////////
-
 
   /**
   * @dev See {IERC721-transferFrom}.
@@ -814,4 +796,43 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
        denominator: _denominator
      });
   }
+
+  ////////////////////////////////////////
+  //           SELF-AWARENESS
+  ////////////////////////////////////////
+  // I'm afraid I can't do that, Dave.
+
+  function _checkRMRKCoreImplementer(
+      address from,
+      address to,
+      uint256 tokenId,
+      bytes memory _data
+  ) private returns (bool) {
+      if (to.isContract()) {
+          try IRMRKCore(to).isRMRKCore(_msgSender(), from, tokenId, _data) returns (bytes4 retval) {
+              return retval == IRMRKCore.isRMRKCore.selector;
+          } catch (bytes memory reason) {
+              if (reason.length == 0) {
+                  revert("RMRKCore: transfer to non RMRKCore implementer");
+              } else {
+                  assembly {
+                      revert(add(32, reason), mload(reason))
+                  }
+              }
+          }
+      } else {
+          return true;
+      }
+  }
+
+  //This is not 100% secure -- a bytes4 function signature is replicable via brute force attacks.
+  function isRMRKCore(
+      address,
+      address,
+      uint256,
+      bytes memory
+  ) public virtual returns (bytes4) {
+      return IRMRKCore.isRMRKCore.selector;
+  }
+
 }
