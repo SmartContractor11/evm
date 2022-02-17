@@ -261,6 +261,7 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
    * param3 childTokenId is the tokenId of the child instance
    */
 
+  //update for reentrancy
   function setChild(IRMRKCore childAddress, uint parentTokenId, uint childTokenId) public virtual {
    (address parent, , ) = childAddress.rmrkOwnerOf(childTokenId);
    require(parent == address(this), "Parent-child mismatch");
@@ -377,6 +378,7 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
   * Emits a {Transfer} event.
   */
 
+  //update for reentrancy
   function _burn(uint256 tokenId) internal virtual {
     address owner = ownerOf(tokenId);
     require(_isApprovedOrOwner(_msgSender(), tokenId), "RMRKCore: burn caller is not owner nor approved");
@@ -407,6 +409,7 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
   //Checks that caller is current RMRKOnwerOf contract
   //Updates rootOwner balance
   //recursively calls _burnChildren on all children
+  //update for reentrancy
   function _burnChildren(uint256 tokenId, address oldOwner) public virtual {
     (address _RMRKOwner, , ) = rmrkOwnerOf(tokenId);
     require(_RMRKOwner == _msgSender(), "Caller is not RMRKOwner contract");
@@ -596,7 +599,7 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
       uint256 _tokenId,
       address _resourceAddress,
       bytes8 _resourceId,
-      bytes8 _overwrites
+      bytes16 _overwrites
   ) public onlyRole(issuer) {
 
       bytes16 localResourceId = hashResource16(_resourceAddress, _resourceId);
@@ -700,6 +703,10 @@ contract RMRKCore is Context, IRMRKCore, AccessControl {
     Resource memory _resource = _resources[localResourceId];
     (address _storage, bytes8 _id) = (_resource.resourceAddress, _resource.resourceId);
     return getResourceObject(_storage, _id);
+  }
+
+  function getResourceOverwrites(uint256 tokenId, bytes16 resId) public view returns(bytes16) {
+    return _resourceOverwrites[tokenId][resId];
   }
 
   function hashResource16(address addr, bytes8 id) public pure returns (bytes16) {
