@@ -5,9 +5,14 @@ pragma solidity ^0.8.15;
 import "../RMRK/access/RMRKIssuable.sol";
 import "../RMRK/RMRKEquippable.sol";
 
+/* import "hardhat/console.sol"; */
 
 //Minimal public implementation of RMRKEquippable for testing.
 contract RMRKEquippableMock is RMRKIssuable, RMRKEquippable {
+
+    constructor()
+    RMRKEquippable(address(this))
+    {}
 
     function setFallbackURI(string memory fallbackURI) external onlyIssuer {
         _setFallbackURI(fallbackURI);

@@ -9,11 +9,11 @@ contract RMRKBaseStorageMock is RMRKIssuable, RMRKBaseStorage {
     constructor(string memory symbol_, string memory type__)
     RMRKBaseStorage(symbol_, type__) {}
 
-    function addPart(IntakeStruct memory intakeStruct) external onlyIssuer {
+    function addPart(IntakeStruct memory intakeStruct) external {
         _addPart(intakeStruct);
     }
 
-    function addPartList(IntakeStruct[] memory intakeStructs) external onlyIssuer {
+    function addPartList(IntakeStruct[] memory intakeStructs) external {
         _addPartList(intakeStructs);
     }
 
@@ -31,11 +31,11 @@ contract RMRKBaseStorageMock is RMRKIssuable, RMRKBaseStorage {
         _setEquippableAddresses(partId, equippableAddresses);
     }
 
-    function setEquippableToAll(uint64 partId) external onlyIssuer {
+    function setEquippableToAll(uint64 partId) external {
         _setEquippableToAll(partId);
     }
 
-    function resetEquippableAddresses(uint64 partId) external onlyIssuer {
+    function resetEquippableAddresses(uint64 partId) external {
         _resetEquippableAddresses(partId);
     }
 
