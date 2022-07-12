@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import { ethers } from 'hardhat';
+import { Contract } from 'ethers';
 import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers';
-import { RMRKNestingMock } from '../typechain';
 import shouldBehaveLikeNesting from './behavior/nesting'
 
 // TODO: Transfer - transfer now does double duty as removeChild
@@ -9,8 +9,8 @@ import shouldBehaveLikeNesting from './behavior/nesting'
 describe('Nesting', function () {
   let owner: SignerWithAddress;
   let addrs: SignerWithAddress[];
-  let ownerChunky: RMRKNestingMock;
-  let petMonkey: RMRKNestingMock;
+  let ownerChunky: Contract;
+  let petMonkey: Contract;
 
   const name = 'ownerChunky';
   const symbol = 'CHNKY';
