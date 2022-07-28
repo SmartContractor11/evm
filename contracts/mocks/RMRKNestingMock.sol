@@ -2,16 +2,12 @@
 
 pragma solidity ^0.8.15;
 
-import "../RMRK/access/RMRKIssuable.sol";
 import "../RMRK/interfaces/IRMRKNestingReceiver.sol";
-import "../RMRK/interfaces/IRMRKNestingWithEquippable.sol";
 import "../RMRK/RMRKNesting.sol";
 // import "hardhat/console.sol";
 
 //Minimal public implementation of IRMRKNesting for testing.
-contract RMRKNestingMock is  RMRKIssuable, IRMRKNestingReceiver, IRMRKNestingWithEquippable, RMRKNesting {
-
-    address _equippableAddress;
+contract RMRKNestingMock is  IRMRKNestingReceiver, RMRKNesting {
 
     constructor(
         string memory name_,
@@ -30,17 +26,28 @@ contract RMRKNestingMock is  RMRKIssuable, IRMRKNestingReceiver, IRMRKNestingWit
         _safeMint(to, tokenId, _data);
     }
 
-    function mint(address to, uint256 tokenId) external onlyIssuer {
+    function safeMintNesting(address to, uint256 tokenId) public {
+        _safeMintNesting(to, tokenId);
+    }
+
+    function safeMintNesting(
+        address to,
+        uint256 tokenId,
+        bytes memory _data
+    ) public {
+        _safeMintNesting(to, tokenId, _data);
+    }
+
+    function mint(address to, uint256 tokenId) external {
         _mint(to, tokenId);
     }
 
     function mint(
         address to,
         uint256 tokenId,
-        uint256 destId,
-        bytes calldata data
-    ) external onlyIssuer {
-        _mint(to, tokenId, destId, data);
+        uint256 destId
+    ) external {
+        _mint(to, tokenId, destId);
     }
 
     //update for reentrancy
@@ -57,15 +64,4 @@ contract RMRKNestingMock is  RMRKIssuable, IRMRKNestingReceiver, IRMRKNestingWit
         return IRMRKNestingReceiver.onRMRKNestingReceived.selector;
     }
 
-    function setEquippableAddress(address equippable) external onlyIssuer {
-        _equippableAddress = equippable;
-    }
-
-    function getEquippablesAddress() external view returns (address) {
-        return _equippableAddress;
-    }
-
-    function isApprovedOrOwner(address spender, uint256 tokenId) external view returns (bool) {
-        return _isApprovedOrOwner(spender, tokenId);
-    }
 }
