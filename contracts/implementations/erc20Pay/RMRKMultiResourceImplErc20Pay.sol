@@ -5,18 +5,25 @@ pragma solidity ^0.8.16;
 import "../../RMRK/extension/RMRKRoyalties.sol";
 import "../../RMRK/multiresource/RMRKMultiResource.sol";
 import "../../RMRK/utils/RMRKCollectionMetadata.sol";
-import "../../RMRK/utils/RMRKMintingUtilsERC20Pay.sol";
+import "../../RMRK/utils/RMRKMintingUtilsErc20Pay.sol";
 
-error RMRKMintUnderpriced();
 error RMRKMintZero();
 error RMRKNotEnoughAllowance();
 
 contract RMRKMultiResourceImplErc20Pay is
-    RMRKMintingUtilsERC20Pay,
+    RMRKMintingUtilsErc20Pay,
     RMRKCollectionMetadata,
     RMRKRoyalties,
     RMRKMultiResource
 {
+    struct InitData {
+        address tokenAddress;
+        address royaltyRecipient;
+        uint128 pricePerMint;
+        uint64 maxSupply;
+        uint16 royaltyPercentageBps; // in basis points
+    }
+
     // Manage resources via increment
     uint256 private _totalResources;
     string private _tokenURI;
@@ -24,18 +31,14 @@ contract RMRKMultiResourceImplErc20Pay is
     constructor(
         string memory name,
         string memory symbol,
-        uint256 maxSupply_,
-        uint256 pricePerMint_, //in WEI
         string memory collectionMetadata_,
         string memory tokenURI_,
-        address tokenAddress_,
-        address royaltyRecipient,
-        uint256 royaltyPercentageBps //in basis points
+        InitData memory data
     )
         RMRKMultiResource(name, symbol)
-        RMRKMintingUtilsERC20Pay(tokenAddress_, maxSupply_, pricePerMint_)
+        RMRKMintingUtilsErc20Pay(data.tokenAddress, data.maxSupply, data.pricePerMint)
         RMRKCollectionMetadata(collectionMetadata_)
-        RMRKRoyalties(royaltyRecipient, royaltyPercentageBps)
+        RMRKRoyalties(data.royaltyRecipient, data.royaltyPercentageBps)
     {
         _tokenURI = tokenURI_;
     }
