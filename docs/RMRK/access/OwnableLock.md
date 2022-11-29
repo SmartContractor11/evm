@@ -6,7 +6,7 @@
 
 A minimal ownable lock smart contract.
 
-*This smart contract is based on &quot;openzeppelin&#39;s access/Ownable.sol&quot;.*
+
 
 ## Methods
 
