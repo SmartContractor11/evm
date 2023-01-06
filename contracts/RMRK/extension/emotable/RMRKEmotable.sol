@@ -12,7 +12,7 @@ import "./IRMRKEmotable.sol";
 abstract contract RMRKEmotable is IRMRKEmotable {
     // Used to avoid double emoting and control undoing
     mapping(address => mapping(uint256 => mapping(bytes4 => uint256)))
-        private _emotesPerAddress;  // Cheaper than using a bool
+        private _emotesPerAddress; // Cheaper than using a bool
     mapping(uint256 => mapping(bytes4 => uint256)) private _emotesPerToken;
 
     event Emoted(
