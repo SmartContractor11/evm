@@ -119,7 +119,7 @@ async function slotsFixture() {
   return { catalog, soldier, weapon, weaponGem, background, view };
 }
 
-async function assetsFixture() {
+async function equippableFixture() {
   const equipFactory = await ethers.getContractFactory('RMRKEquippableMock');
   const renderUtilsFactory = await ethers.getContractFactory('RMRKMultiAssetRenderUtils');
 
@@ -132,24 +132,11 @@ async function assetsFixture() {
   return { equip, renderUtils };
 }
 
-async function multiAssetFixture() {
-  const equipFactory = await ethers.getContractFactory('RMRKEquippableMock');
-  const renderUtilsFactory = await ethers.getContractFactory('RMRKMultiAssetRenderUtils');
-
-  const equip = <RMRKEquippableMock>await equipFactory.deploy('equipWithEquippable', 'NWE');
-  await equip.deployed();
-
-  const renderUtils = <RMRKMultiAssetRenderUtils>await renderUtilsFactory.deploy();
-  await renderUtils.deployed();
-
-  return { equip, renderUtils };
-}
-
 // --------------- END FIXTURES -----------------------
 
 // --------------- EQUIPPABLE BEHAVIOR -----------------------
 
-describe('EquippableMock with Parts', async () => {
+describe('MinifiedEquippableMock with Parts', async () => {
   beforeEach(async function () {
     const { catalog, neon, mask, view } = await loadFixture(partsFixture);
 
@@ -164,7 +151,7 @@ describe('EquippableMock with Parts', async () => {
   shouldBehaveLikeEquippableWithParts();
 });
 
-describe('EquippableMock with Slots', async () => {
+describe('MinifiedEquippableMock with Slots', async () => {
   beforeEach(async function () {
     const { catalog, soldier, weapon, weaponGem, background, view } = await loadFixture(
       slotsFixture,
@@ -185,9 +172,9 @@ describe('EquippableMock with Slots', async () => {
   shouldBehaveLikeEquippableWithSlots(nestMintFromMock);
 });
 
-describe('EquippableMock Assets', async () => {
+describe('MinifiedEquippableMock Assets', async () => {
   beforeEach(async function () {
-    const { equip, renderUtils } = await loadFixture(assetsFixture);
+    const { equip, renderUtils } = await loadFixture(equippableFixture);
     this.nestable = equip;
     this.equip = equip;
     this.renderUtils = renderUtils;
@@ -207,13 +194,13 @@ describe('EquippableMock Assets', async () => {
 
 // --------------- MULTI ASSET BEHAVIOR -----------------------
 
-describe('EquippableMock MR behavior', async () => {
+describe('MinifiedEquippableMock MR behavior', async () => {
   let nextTokenId = 1;
   let equip: RMRKEquippableMock;
   let renderUtils: RMRKMultiAssetRenderUtils;
 
   beforeEach(async function () {
-    ({ equip, renderUtils } = await loadFixture(multiAssetFixture));
+    ({ equip, renderUtils } = await loadFixture(equippableFixture));
     this.token = equip;
     this.renderUtils = renderUtils;
   });
