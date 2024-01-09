@@ -1,4 +1,4 @@
-import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers';
+import { SignerWithAddress } from '@nomicfoundation/hardhat-ethers/signers';
 import { ethers, run } from 'hardhat';
 
 export const sleep = (ms: number): Promise<void> => {
@@ -10,16 +10,16 @@ export const sleep = (ms: number): Promise<void> => {
 async function main() {
   const accounts: SignerWithAddress[] = await ethers.getSigners();
   const owner = accounts[0];
-  console.log('Deployer address: ' + owner.address);
+  console.log('Deployer address: ' + (await owner.getAddress()));
   // We get the contract to deploy
   const renderUtilsFactory = await ethers.getContractFactory('RMRKEquipRenderUtils');
   const renderUtils = await renderUtilsFactory.deploy();
-  await renderUtils.deployed();
-  console.log('RMRK Equip Render Utils deployed to:', renderUtils.address);
+  await renderUtils.waitForDeployment();
+  console.log('RMRK Equip Render Utils deployed to:', await renderUtils.getAddress());
   await sleep(1000);
 
   await run('verify:verify', {
-    address: renderUtils.address,
+    address: await renderUtils.getAddress(),
     constructorArguments: [],
   });
 }
