@@ -1,33 +1,31 @@
 # RMRKTokenHolder
 
-*RMRK team*
 
-> RMRKTokenHolder
 
-Smart contract of a token holder RMRK extension.
 
-*The RMRKTokenHolder extension is capable of holding ERC-20, ERC-721, and ERC-1155 tokens.*
+
+
+
+
 
 ## Methods
 
-### balanceOfToken
+### balanceOfERC20
 
 ```solidity
-function balanceOfToken(address tokenContract, enum IRMRKTokenHolder.TokenType tokenType, uint256 tokenId, uint256 heldTokenId) external view returns (uint256)
+function balanceOfERC20(address erc20Contract, uint256 tokenId) external view returns (uint256)
 ```
 
-Used to retrieve the given token&#39;s balance of given token
+Used to retrieve the given token&#39;s specific ERC-20 balance
 
-*When retrieving the balance of an ERC-20 token, the `heldTokenId` parameter MUST be ignored.*
+
 
 #### Parameters
 
 | Name | Type | Description |
 |---|---|---|
-| tokenContract | address | The address of the held token&#39;s smart contract |
-| tokenType | enum IRMRKTokenHolder.TokenType | The type of the token being checked for balance |
-| tokenId | uint256 | The ID of the token being checked for balance |
-| heldTokenId | uint256 | The ID of the held token of which the balance is being retrieved |
+| erc20Contract | address | The address of the ERC-20 smart contract |
+| tokenId | uint256 | The ID of the token being checked for ERC-20 balance |
 
 #### Returns
 
@@ -35,13 +33,13 @@ Used to retrieve the given token&#39;s balance of given token
 |---|---|---|
 | _0 | uint256 | The amount of the specified ERC-20 tokens owned by a given token |
 
-### onERC1155Received
+### erc20TransferOutNonce
 
 ```solidity
-function onERC1155Received(address, address, uint256, uint256, bytes) external pure returns (bytes4)
+function erc20TransferOutNonce(uint256 tokenId) external view returns (uint256)
 ```
 
-
+Nonce increased every time an ERC20 token is transferred out of a token
 
 
 
@@ -49,42 +47,13 @@ function onERC1155Received(address, address, uint256, uint256, bytes) external p
 
 | Name | Type | Description |
 |---|---|---|
-| _0 | address | undefined |
-| _1 | address | undefined |
-| _2 | uint256 | undefined |
-| _3 | uint256 | undefined |
-| _4 | bytes | undefined |
+| tokenId | uint256 | The ID of the token to check the nonce for |
 
 #### Returns
 
 | Name | Type | Description |
 |---|---|---|
-| _0 | bytes4 | undefined |
-
-### onERC721Received
-
-```solidity
-function onERC721Received(address, address, uint256, bytes) external pure returns (bytes4)
-```
-
-
-
-
-
-#### Parameters
-
-| Name | Type | Description |
-|---|---|---|
-| _0 | address | undefined |
-| _1 | address | undefined |
-| _2 | uint256 | undefined |
-| _3 | bytes | undefined |
-
-#### Returns
-
-| Name | Type | Description |
-|---|---|---|
-| _0 | bytes4 | undefined |
+| _0 | uint256 | The nonce of the token |
 
 ### supportsInterface
 
@@ -108,46 +77,42 @@ function supportsInterface(bytes4 interfaceId) external view returns (bool)
 |---|---|---|
 | _0 | bool | undefined |
 
-### transferHeldTokenFromToken
+### transferERC20ToToken
 
 ```solidity
-function transferHeldTokenFromToken(address tokenContract, enum IRMRKTokenHolder.TokenType tokenType, uint256 tokenId, uint256 heldTokenId, uint256 amount, address to, bytes data) external nonpayable
+function transferERC20ToToken(address erc20Contract, uint256 tokenId, uint256 amount, bytes data) external nonpayable
 ```
 
-Transfer held tokens from a specific token.
+Transfer ERC-20 tokens to a specific token.
 
-*The balance MUST be transferred from this smart contract.Implementers should validate that the `msg.sender` is either the token owner or approved to manage it before  calling this.If the token type is `ERC-20`, the `heldTokenId` MUST be ignored.IF the token type is `ERC-721`, the `amount` MUST be ignored.*
+*The ERC-20 smart contract must have approval for this contract to transfer the ERC-20 tokens.The balance MUST be transferred from the `msg.sender`.*
 
 #### Parameters
 
 | Name | Type | Description |
 |---|---|---|
-| tokenContract | address | The address of the held token&#39;s smart contract |
-| tokenType | enum IRMRKTokenHolder.TokenType | The type of the token being transferred |
-| tokenId | uint256 | The ID of the token to transfer the held token from |
-| heldTokenId | uint256 | The ID of the held token to transfer |
-| amount | uint256 | The number of held tokens to transfer |
-| to | address | The address to transfer the held tokens to |
+| erc20Contract | address | The address of the ERC-20 smart contract |
+| tokenId | uint256 | The ID of the token to transfer ERC-20 tokens to |
+| amount | uint256 | The number of ERC-20 tokens to transfer |
 | data | bytes | Additional data with no specified format, to allow for custom logic |
 
-### transferHeldTokenToToken
+### transferHeldERC20FromToken
 
 ```solidity
-function transferHeldTokenToToken(address tokenContract, enum IRMRKTokenHolder.TokenType tokenType, uint256 tokenId, uint256 heldTokenId, uint256 amount, bytes data) external nonpayable
+function transferHeldERC20FromToken(address erc20Contract, uint256 tokenId, address to, uint256 amount, bytes data) external nonpayable
 ```
 
-Transfer tokens to a specific holder token.
+Transfer ERC-20 tokens from a specific token.
 
-*The token smart contract must have approval for this contract to transfer the tokens.The balance MUST be transferred from the `msg.sender`.If the token type is `ERC-20`, the `heldTokenId` MUST be ignored.If the token type is `ERC-721`, the `amount` MUST be ignored.*
+*The balance MUST be transferred from this smart contract.Implementers should validate that the `msg.sender` is either the token owner or approved to manage it before calling this.Must increase the transfer-out-nonce for the tokenId*
 
 #### Parameters
 
 | Name | Type | Description |
 |---|---|---|
-| tokenContract | address | The address of the token smart contract |
-| tokenType | enum IRMRKTokenHolder.TokenType | The type of the token being transferred |
-| tokenId | uint256 | The ID of the token to transfer the tokens to |
-| heldTokenId | uint256 | The ID of the held token to transfer |
+| erc20Contract | address | The address of the ERC-20 smart contract |
+| tokenId | uint256 | The ID of the token to transfer the ERC-20 tokens from |
+| to | address | undefined |
 | amount | uint256 | The number of ERC-20 tokens to transfer |
 | data | bytes | Additional data with no specified format, to allow for custom logic |
 
@@ -155,47 +120,68 @@ Transfer tokens to a specific holder token.
 
 ## Events
 
-### ReceivedToken
+### ReceivedERC20
 
 ```solidity
-event ReceivedToken(address indexed tokenContract, enum IRMRKTokenHolder.TokenType tokenType, uint256 indexed toTokenId, uint256 heldTokenId, address indexed from, uint256 amount)
+event ReceivedERC20(address indexed erc20Contract, uint256 indexed toTokenId, address indexed from, uint256 amount)
 ```
 
-Used to notify listeners that the token received held tokens.
+Used to notify listeners that the token received ERC-20 tokens.
 
-*If the token type is `ERC-20`, the `heldTokenId` MUST equal `0`If the token type is `ERC-721`, the `amount` MUST equal `1`.*
+
 
 #### Parameters
 
 | Name | Type | Description |
 |---|---|---|
-| tokenContract `indexed` | address | The address of the held token&#39;s smart contract |
-| tokenType  | enum IRMRKTokenHolder.TokenType | The type of the held token being received |
-| toTokenId `indexed` | uint256 | The ID of the token receiving the held tokens |
-| heldTokenId  | uint256 | The ID of the held token being received |
+| erc20Contract `indexed` | address | The address of the ERC-20 smart contract |
+| toTokenId `indexed` | uint256 | The ID of the token receiving the ERC-20 tokens |
 | from `indexed` | address | The address of the account from which the tokens are being transferred |
-| amount  | uint256 | The amount of held tokens received |
+| amount  | uint256 | The number of ERC-20 tokens received |
 
-### TransferredToken
+### TransferredERC20
 
 ```solidity
-event TransferredToken(address indexed tokenContract, enum IRMRKTokenHolder.TokenType tokenType, uint256 indexed fromTokenId, uint256 heldTokenId, address indexed to, uint256 amount)
+event TransferredERC20(address indexed erc20Contract, uint256 indexed fromTokenId, address indexed to, uint256 amount)
 ```
 
 Used to notify the listeners that the ERC-20 tokens have been transferred.
 
-*If the token type is `ERC-20`, the `heldTokenId` MUST equal `0`If the token type is `ERC-721`, the `amount` MUST equal `1`.*
+
 
 #### Parameters
 
 | Name | Type | Description |
 |---|---|---|
-| tokenContract `indexed` | address | The address of the smart contract of the token being transferred |
-| tokenType  | enum IRMRKTokenHolder.TokenType | The type of the token being transferred |
-| fromTokenId `indexed` | uint256 | The ID of the token from which the held tokens have been transferred |
-| heldTokenId  | uint256 | The Id of the held token being transferred |
+| erc20Contract `indexed` | address | The address of the ERC-20 smart contract |
+| fromTokenId `indexed` | uint256 | The ID of the token from which the ERC-20 tokens have been transferred |
 | to `indexed` | address | The address receiving the ERC-20 tokens |
-| amount  | uint256 | The amount of held tokens transferred |
+| amount  | uint256 | The number of ERC-20 tokens transferred |
+
+
+
+## Errors
+
+### InvalidAddress
+
+```solidity
+error InvalidAddress()
+```
+
+
+
+
+
+
+### InvalidValue
+
+```solidity
+error InvalidValue()
+```
+
+
+
+
 
 
 
